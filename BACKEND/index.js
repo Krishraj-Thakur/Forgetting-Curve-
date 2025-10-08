@@ -17,8 +17,8 @@ const topicRoutes = require('./routes/topics');
 const entryRoutes = require('./routes/entries');
 
 app.use('/auth', authRoutes);
-app.use('/topics', topicRoutes);
-app.use('/entries', entryRoutes);
+app.use('/api/topics', topicRoutes);
+app.use('/api/entries', entryRoutes);
 
 // test route
 app.get('/', (req, res) => {
@@ -33,4 +33,4 @@ mongoose.connect(process.env.MONGODB_URI)
       console.log(`🚀 Server running on port ${process.env.PORT || 5000}`);
     });
   })
-  .catch(err => console.error('❌ MongoDB connection error:', err));
+  .catch(err => console.error('❌ MongoDB connection error:', err)); 

@@ -9,6 +9,7 @@ import {
   Paper,
 } from "@mui/material";
 import apiClient from "../../utils/apiClient";
+import { useAuth } from "../../context/AuthContext";
 
 const Login = () => {
   const [form, setForm] = useState({ username: "", passwordhash: "" });
@@ -25,7 +26,9 @@ const Login = () => {
 
     try {
       const res = await apiClient.post("/auth/login", form);
-      localStorage.setItem("token", res.data.token);
+      console.log("Received token:", res.data.data.token);
+      console.log(res.data);
+      localStorage.setItem('token', res.data.data.token);
       navigate("/dashboard"); // redirect after login
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");

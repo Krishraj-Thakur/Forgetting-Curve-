@@ -30,6 +30,14 @@ export default function TopicList() {
 
     useEffect(() => {
         if (!token) return;
+        const fetchTopics = async () => {
+    try {
+      const res = await apiClient.get('/api/topics');
+      setTopics(res.data?.data || res.data);
+    } catch (err) {
+      console.error('Failed to load topics:', err);
+    }
+  };
         fetchTopics();
     }, [token]);
 

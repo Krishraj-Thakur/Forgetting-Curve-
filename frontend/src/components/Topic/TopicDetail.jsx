@@ -13,43 +13,13 @@ import {
 import apiClient from "../../utils/apiClient";
 import EntryForm from "./EntryForm";
 import EntryList from "./EntryList";
-
-// Simple placeholder for the curve area (replace with chart component later)
-function CurvePlaceholder({ schedule }) {
-  const ef = schedule?.ef;
-  const interval = schedule?.intervalDays;
-  const next = schedule?.nextReviewAt;
-  return (
-    <Paper sx={{ p: 2, mb: 2 }}>
-      <Typography variant="h6">Forgetting Curve (preview)</Typography>
-      <Typography variant="body2" color="text.secondary">
-        EF: {ef?.toFixed ? ef.toFixed(2) : ef} • Interval: {interval} day(s) •
-        Next: {next ? new Date(next).toLocaleString() : "—"}
-      </Typography>
-      <Box
-        sx={{
-          mt: 2,
-          height: 160,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          bgcolor: "#fafafa",
-          borderRadius: 1,
-        }}
-      >
-        <Typography color="text.secondary">
-          Chart will be placed here
-        </Typography>
-      </Box>
-    </Paper>
-  );
-}
+import ForgettingCurve from "./ForgettingCurve";
 
 export default function TopicDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [topic, setTopic] = useState(null);
-  const [entries, setEntries] = useState([]);
+  const [entries, setEntries] = useState(null); // ✅ CHANGE — null means “not loaded yet”
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -65,8 +35,8 @@ export default function TopicDetail() {
           setTopic(data.topic);
           setEntries(data.entries || []);
         } else if (data._id) {
-          // if backend sends topic directly
           setTopic(data);
+          setEntries([]); // ✅ ensure entries isn’t undefined
         } else {
           console.error("Unexpected API response:", data);
         }
@@ -90,7 +60,7 @@ export default function TopicDetail() {
     const updatedTopic = returned.topic ?? null;
 
     if (entry) {
-      setEntries((e) => [entry, ...e]);
+      setEntries((e) => [entry, ...(e || [])]); // ✅ handle null entries
     }
     if (updatedTopic) {
       setTopic(updatedTopic);
@@ -138,7 +108,14 @@ export default function TopicDetail() {
 
       <Grid container spacing={2}>
         <Grid item xs={12} md={7}>
-          <CurvePlaceholder schedule={topic.schedule} />
+          {/* ✅ Render only after entries are loaded */}
+          {entries && topic.schedule && (
+            <ForgettingCurve
+              key={entries.length} // ✅ force re-render on entry update
+              entries={entries}
+              schedule={topic.schedule}
+            />
+          )}
 
           <Paper sx={{ p: 2, mb: 2 }}>
             <Box
@@ -153,7 +130,7 @@ export default function TopicDetail() {
               </Button>
             </Box>
             <Divider sx={{ mb: 2 }} />
-            <EntryList entries={entries} />
+            <EntryList entries={entries || []} />
           </Paper>
         </Grid>
 

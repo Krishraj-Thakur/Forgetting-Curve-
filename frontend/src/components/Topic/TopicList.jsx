@@ -11,7 +11,7 @@ export default function TopicList() {
     const [topics, setTopics] = useState([]);
     const [loading, setLoading] = useState(false);
     const [showCreate, setShowCreate] = useState(false);
-    const { token } = useAuth();
+    const { token, loading: authLoading } = useAuth();
     const [error, setError] = useState(null);
     const navigate = useNavigate();
     const { logout } = useAuth();
@@ -34,10 +34,12 @@ export default function TopicList() {
     };
 
     useEffect(() => {
-        if (token) return;
-        fetchTopics();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [token]);
+         if (!authLoading && token) {
+            fetchTopics();
+        } else if (!authLoading && !token) {
+            setTopics([]); // Clear topics when not logged in
+        }
+    }, [token, authLoading]);
 
     // optimistic delete with rollback (re-fetch on failure)
     const handleTopicDeleted = async (deletedTopicId) => {

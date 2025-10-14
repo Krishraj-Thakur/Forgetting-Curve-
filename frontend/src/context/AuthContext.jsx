@@ -27,7 +27,7 @@ export function AuthProvider({ children }) {
       setLoading(false);
     };
     checkAuth();
-  }, []);
+  }, [token, navigate]);
 
   const login = (tokenValue, userObj) => {
     localStorage.setItem('token', tokenValue);

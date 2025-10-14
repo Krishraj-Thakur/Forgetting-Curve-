@@ -19,7 +19,7 @@ export default function TopicDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [topic, setTopic] = useState(null);
-  const [entries, setEntries] = useState(null); // ✅ CHANGE — null means “not loaded yet”
+  const [entries, setEntries] = useState([]); // ✅ default empty array
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -30,13 +30,12 @@ export default function TopicDetail() {
         const res = await apiClient.get(`/api/topics/${id}`);
         const data = res.data?.data ?? res.data;
 
-        // ✅ backend returns { success, data: { topic, entries } }
         if (data.topic) {
           setTopic(data.topic);
           setEntries(data.entries || []);
         } else if (data._id) {
           setTopic(data);
-          setEntries([]); // ✅ ensure entries isn’t undefined
+          setEntries([]);
         } else {
           console.error("Unexpected API response:", data);
         }
@@ -59,11 +58,19 @@ export default function TopicDetail() {
     const entry = returned.entry ?? returned;
     const updatedTopic = returned.topic ?? null;
 
-    if (entry) {
-      setEntries((e) => [entry, ...(e || [])]); // ✅ handle null entries
-    }
-    if (updatedTopic) {
-      setTopic(updatedTopic);
+    if (entry) setEntries((e) => [entry, ...(e || [])]);
+    if (updatedTopic) setTopic(updatedTopic);
+  };
+
+  // ✅ DELETE STUDY ENTRY
+  const handleDeleteEntry = async (entryId) => {
+    if (!window.confirm("Delete this study entry?")) return;
+
+    try {
+      await apiClient.delete(`/api/entries/entries/${entryId}`);
+      setEntries((prev) => prev.filter((e) => e._id !== entryId));
+    } catch (err) {
+      console.error("Failed to delete entry:", err);
     }
   };
 
@@ -108,13 +115,9 @@ export default function TopicDetail() {
 
       <Grid container spacing={2}>
         <Grid item xs={12} md={7}>
-          {/* ✅ Render only after entries are loaded */}
-          {entries && topic.schedule && (
-            <ForgettingCurve
-              key={entries.length} // ✅ force re-render on entry update
-              entries={entries}
-              schedule={topic.schedule}
-            />
+          {/* ✅ KEEP GRAPH CONSISTENT */}
+          {entries.length > 0 && topic.schedule && (
+            <ForgettingCurve entries={entries} schedule={topic.schedule} />
           )}
 
           <Paper sx={{ p: 2, mb: 2 }}>
@@ -130,7 +133,8 @@ export default function TopicDetail() {
               </Button>
             </Box>
             <Divider sx={{ mb: 2 }} />
-            <EntryList entries={entries || []} />
+            {/* ✅ PASS DELETE HANDLER */}
+            <EntryList entries={entries} onDelete={handleDeleteEntry} />
           </Paper>
         </Grid>
 

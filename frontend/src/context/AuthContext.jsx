@@ -40,7 +40,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('token');
     setToken(null);
     setUser(null);
-    navigate('/login');
+    navigate('/');
   };
 
   if (loading) return null; // wait until auth check finishes

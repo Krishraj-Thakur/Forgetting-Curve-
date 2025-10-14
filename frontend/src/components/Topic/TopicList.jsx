@@ -5,72 +5,88 @@ import TopicCard from './TopicCard';
 import TopicCreate from './TopicCreate';
 import { useAuth } from '../../context/AuthContext';
 
-
 export default function TopicList() {
-    const [topics, setTopics] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [showCreate, setShowCreate] = useState(false);
-    const { token } = useAuth();
-    const [error, setError] = useState(null);
+  const [topics, setTopics] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const { token } = useAuth();
+  const [error, setError] = useState(null);
 
-
-    const fetchTopics = async () => {
-        setLoading(true);
-        try {
-            const res = await apiClient.get('/topics');
-            // If your API wraps in { success, data }, adjust accordingly:
-            const data = res.data?.data ?? res.data;
-            setTopics(data);
-        } catch (err) {
-            console.error('fetchTopics', err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (!token) return;
-        const fetchTopics = async () => {
+  // single fetch function used everywhere
+  const fetchTopics = async () => {
+    setLoading(true);
+    setError(null);
     try {
+      // use consistent endpoint; change '/api/topics' if your backend uses '/topics'
       const res = await apiClient.get('/api/topics');
-      setTopics(res.data?.data || res.data);
+      const data = res.data?.data ?? res.data;
+      setTopics(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error('Failed to load topics:', err);
+      console.error('fetchTopics', err);
+      setError('Failed to load topics');
+    } finally {
+      setLoading(false);
     }
   };
-        fetchTopics();
-    }, [token]);
 
-    const handleCreated = (newTopic) => {
-        // optimistic update: add to top
-        setTopics((t) => [newTopic, ...t]);
-        setShowCreate(false);
-    };
+  useEffect(() => {
+    if (!token) return;
+    fetchTopics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
-    return (
-        <Container sx={{ py: 4 }}>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                <Typography variant="h4">Your Topics</Typography>
-                <Button variant="contained" onClick={() => setShowCreate((s) => !s)}>
-                    {showCreate ? 'Close' : 'Create Topic'}
-                </Button>
-            </Box>
+  // optimistic delete with rollback (re-fetch on failure)
+  const handleTopicDeleted = async (deletedTopicId) => {
+    // keep copy to rollback if needed
+    const previous = topics;
+    setTopics((prev) => prev.filter((t) => (t._id || t.id) !== deletedTopicId));
 
-            {showCreate && <TopicCreate onCreated={handleCreated} />}
+    try {
+      await apiClient.delete(`/api/topics/${deletedTopicId}`);
+      // success — topic removed already in UI
+    } catch (err) {
+      console.error('Failed to delete topic', err);
+      // rollback by re-fetching to be safe
+      await fetchTopics();
+    }
+  };
 
-            <Grid container spacing={2}>
-                {loading ? (
-                    <Typography>Loading...</Typography>
-                ) : topics.length === 0 ? (
-                    <Typography color="text.secondary">No topics yet — create one!</Typography>
-                ) : (
-                    topics.map((topic) => (
-                        <Grid item xs={12} sm={6} md={4} key={topic._id || topic.id}>
-                            <TopicCard topic={topic} />
-                        </Grid>
-                    ))
-                )}
+  const handleCreated = (newTopic) => {
+    // optimistic update: add to top
+    setTopics((t) => [newTopic, ...t]);
+    setShowCreate(false);
+  };
+
+  return (
+    <Container sx={{ py: 4 }}>
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+        <Typography variant="h4">Your Topics</Typography>
+        <Button variant="contained" onClick={() => setShowCreate((s) => !s)}>
+          {showCreate ? 'Close' : 'Create Topic'}
+        </Button>
+      </Box>
+
+      {showCreate && <TopicCreate onCreated={handleCreated} />}
+
+      {error && (
+        <Typography color="error" sx={{ mb: 2 }}>
+          {error}
+        </Typography>
+      )}
+
+      <Grid container spacing={2}>
+        {loading ? (
+          <Typography>Loading...</Typography>
+        ) : topics.length === 0 ? (
+          <Typography color="text.secondary">No topics yet — create one!</Typography>
+        ) : (
+          topics.map((topic) => (
+            <Grid item xs={12} sm={6} md={4} key={topic._id || topic.id}>
+              <TopicCard topic={topic} onDelete={handleTopicDeleted} />
             </Grid>
-        </Container>
-    );
+          ))
+        )}
+      </Grid>
+    </Container>
+  );
 }
